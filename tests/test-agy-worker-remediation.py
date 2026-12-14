@@ -3282,6 +3282,10 @@ with tempfile.TemporaryDirectory() as temporary:
         state, _raw, sha = MODULE.load_state(job)
         assert state["reason"] == "resume_failed" and not state["continue_available"]
         assert not state["resume_available"]
+        # The inherited candidate stays reviewable and a fresh restart stays the recovery.
+        actions = {item["action"] for item in MODULE.public_status(state, sha, job=job)["available_actions"]}
+        assert {"resume", "continue"}.isdisjoint(actions), actions
+        assert {"restart", "result", "finalize"} <= actions, actions
 
     check("a vanished conversation is classified resume_failed and never reused", vanished_conversation_is_non_resumable_resume_failed)
 
