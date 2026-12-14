@@ -295,6 +295,11 @@ account-owned agy state such as models, agents, plugins, and local permissions.
   task requested file tools only. Preserve the failure and candidate; changing the
   model or repeating the prompt does not resolve the permission boundary. The worker
   does not add global allow-rules. See [AGY headless permissions](https://antigravity.google/docs/cli/headless/).
+- A resume or continue whose conversation no longer exists (for example after
+  `agy conversations clean`) makes AGY 1.5.20+ exit non-zero with
+  `conversation "<id>" not found`. When that line names the launch's own conversation
+  and stdout is empty, the controller records `resume_failed` (exit 21); see
+  [Project workflow](PROJECT_WORKFLOW.md) for recovery.
 - Prefer narrow permission allow-rules. Never use
   `--dangerously-skip-permissions` or an approval/sandbox bypass.
 

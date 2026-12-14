@@ -3194,6 +3194,97 @@ with tempfile.TemporaryDirectory() as temporary:
 
     check("model selection rejection requires whole strict evidence and preserves every near miss", selection_rejection_requires_whole_strict_evidence)
 
+    def vanished_conversation_is_non_resumable_resume_failed() -> None:
+        def stderr_for(label, data):
+            path = root / f"vanished-{label}.stderr"; path.write_bytes(data)
+            return path
+        missing = b'conversation "abc-1" not found\n'
+        classify = MODULE._classify_stderr
+        assert classify(stderr_for("bound", missing), "1.5.30", 1, 20, conversation="abc-1") == "resume_failed"
+        assert classify(stderr_for("crlf", b'error: conversation "abc-1" not found\r\n'), "1.5.30", 1, 20, conversation="abc-1") == "resume_failed"
+        assert classify(stderr_for("other", missing), "1.5.30", 1, 20, conversation="abc-2") == "agy_failed_unclassified"
+        assert classify(stderr_for("none", missing), "1.5.30", 1, 20) == "agy_failed_unclassified"
+        assert classify(stderr_for("rc0", missing), "1.5.30", 0, 20, conversation="abc-1") == "empty_output"
+        assert classify(stderr_for("suffix", b'conversation "abc-1" not found!\n'), "1.5.30", 1, 20, conversation="abc-1") == "agy_failed_unclassified"
+        agy_error = missing + b'AGY_ERROR: {"short_error":"x"}\n'
+        assert classify(stderr_for("agy-error", agy_error), "1.5.30", 3, 20, conversation="abc-1") == classify(
+            stderr_for("agy-error-plain", agy_error), "1.5.30", 3, 20)
+        timeout = missing + b"[agy] print timeout after 20s with turn in progress; returning partial output\n"
+        assert classify(stderr_for("timeout", timeout), "1.5.30", 1, 20, conversation="abc-1") == "provider_timeout"
+
+        def vanished_job(label, origin):
+            repo = root / f"vanished-{label}-repo"; repo.mkdir()
+            initialize_linked_fixture(repo)
+            job = root / f"vanished-{label}"; job.mkdir(mode=0o700); job = job.resolve()
+            bin_dir = root / f"vanished-{label}-bin"; bin_dir.mkdir()
+            fake = bin_dir / "agy"
+            fake.write_text(
+                "#!/usr/bin/env python3\nimport os\n"
+                f"os.write(2, {missing!r})\nos._exit(1)\n", encoding="utf-8")
+            fake.chmod(0o700)
+            schema = root / f"vanished-{label}-schema.json"; provider_schema(schema)
+            command = current_command_fixture({
+                "job_id": f"vanished-{label}", "workdir": str(repo),
+                "argv": ["agy", "--json-schema", str(schema), "--print", "task"],
+                "agy_version": "1.5.30", "agy_version_observed": True,
+                "idle_seconds": 2, "hard_seconds": 3, "max_seconds": 20,
+                "workflow": "project", "max_cycles": 4, "resume_prompt": "resume", "continue_prompt": "continue",
+            })
+            MODULE.write_atomic(job, MODULE.COMMAND_NAME, command)
+            MODULE.create_state(job, "initial", resume=False)
+            state, _raw, sha = MODULE.load_state(job)
+            if origin == "conversation-resume":
+                state.update({
+                    "status": "failed", "reason": "agy_failed_unclassified", "exit_code": 5,
+                    "finished_epoch": 1.0, "conversation_id": "abc-1",
+                    "resume_available": True, "phase": "attempt-failed", "assurance": "pending",
+                    "next_action": "resume", "driver_disposition": "not_applicable",
+                })
+                _raw, sha = MODULE.write_atomic(job, MODULE.STATE_NAME, state)
+                MODULE.create_state(job, origin, resume=True, approve_sha=sha)
+            else:
+                envelope = job / "envelope.json"
+                candidate_raw = json.dumps(report(), ensure_ascii=True, indent=2).encode("ascii") + b"\n"
+                envelope.write_bytes(candidate_raw); envelope.chmod(0o600)
+                _candidate, candidate_info = MODULE.read_regular(envelope, 1024 * 1024, "fixture candidate")
+                snapshot = MODULE._worktree_snapshot(command["workdir"]); assert snapshot is not None
+                state.update({
+                    "status": "succeeded", "exit_code": 0, "finished_epoch": 1.0,
+                    "conversation_id": "abc-1", "result_path": str(envelope),
+                    "result_sha256": MODULE.digest(candidate_raw), "result_identity": list(MODULE._identity(candidate_info)),
+                    "candidate_recognized": True, "candidate_source": "provider_success", "result_available": True,
+                    "candidate_worktree_sha256": snapshot["sha256"], "candidate_worktree_entries": snapshot["entries"],
+                    "driver_disposition": "unreviewed", "phase": "awaiting-verification", "assurance": "pending",
+                    "continue_available": True, "next_action": "driver_review",
+                })
+                _raw, sha = MODULE.write_atomic(job, MODULE.STATE_NAME, state)
+                verification = {
+                    "schema_version": 2, "summary": "driver found a defect", "passed_checks": [],
+                    "failed_checks": ["fixture"], "advisory_checks": 0, "missing_checks": 0,
+                    "candidate_sha256": state["result_sha256"], "coverage": "partial",
+                    "verified_findings": 1, "unresolved_gaps": 1, "diff_review_complete": True,
+                }
+                MODULE.create_state(job, origin, resume=True, approve_sha=sha, verification=verification)
+            return job, bin_dir
+
+        job, bin_dir = vanished_job("resume", "conversation-resume")
+        code = run_controller(job, bin_dir)
+        state, _raw, sha = MODULE.load_state(job)
+        assert (code, state["reason"]) == (MODULE.EXIT_BY_REASON["resume_failed"], "resume_failed"), (code, state)
+        assert code == 21 and not state["resume_available"] and not state["continue_available"]
+        assert state["next_action"] != "resume"
+        public = MODULE.public_status(state, sha, job=job)
+        assert "resume" not in {item["action"] for item in public["available_actions"]}
+        assert "restart" in {item["action"] for item in public["available_actions"]}
+
+        job, bin_dir = vanished_job("continue", "conversation-continue")
+        run_controller(job, bin_dir)
+        state, _raw, sha = MODULE.load_state(job)
+        assert state["reason"] == "resume_failed" and not state["continue_available"]
+        assert not state["resume_available"]
+
+    check("a vanished conversation is classified resume_failed and never reused", vanished_conversation_is_non_resumable_resume_failed)
+
     def selection_rejection_deferral_preserves_bounded_lifecycle() -> None:
         payload = b'{"event":"result","result":{"status":"ERROR","num_turns":0,"error":"PRIVATE_SELECTION_SENTINEL"}}\n'
         diagnostic = b"error: invalid model selection (PRIVATE_SELECTION_SENTINEL)\n"

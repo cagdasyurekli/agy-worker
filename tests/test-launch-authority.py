@@ -435,7 +435,7 @@ printf '%s\n' '{"event":"result","result":{"status":"SUCCESS","structured_output
 
     def test_provider_configuration_roots_preview_matrix(self) -> None:
         for root in (".agents", "_agents", ".agent", "_agent"):
-            for leaf in ("mcp_config.json", "hooks.json", "agents/x.md", "agents/d/agent.md",
+            for leaf in ("mcp_config.json", "hooks.json", "workflows.json", "agents/x.md", "agents/d/agent.md",
                          "plugins/p/plugin.json", "symlink"):
                 relative = root if leaf == "symlink" else f"{root}/{leaf}"
                 target = self.worktree / relative
@@ -465,7 +465,7 @@ printf '%s\n' '{"event":"result","result":{"status":"SUCCESS","structured_output
     def test_provider_configuration_roots_final_spawn_matrix(self) -> None:
         module = dispatch_module().WORKTREE
         for root in (".agents", "_agents", ".agent", "_agent"):
-            for leaf in ("mcp_config.json", "hooks.json", "agents/x.md", "agents/d/agent.md",
+            for leaf in ("mcp_config.json", "hooks.json", "workflows.json", "agents/x.md", "agents/d/agent.md",
                          "plugins/p/plugin.json", "plugins/p/.antigravity-plugin/plugin.json",
                          "plugins/p/.gemini-plugin/plugin.json", "symlink"):
                 for location in ("cwd", "ancestor", "known", "late"):
