@@ -1338,7 +1338,7 @@ def test_delegation_projection_uses_bound_facts_without_assurance_inference() ->
         "workflow": "task", "attempt": 1, "max_cycles": 2,
         "result_available": False, "failure_stage": None,
     }
-    for reason in ("idle_timeout", "hard_deadline_exceeded", "model_selection_rejected"):
+    for reason in ("idle_timeout", "hard_deadline_exceeded", "model_selection_rejected", "resume_failed"):
         facts = {**base, "reason": reason}
         projection = WORKFLOW_MODULE._delegation_from_dispatch(
             facts, approval_bound=True,

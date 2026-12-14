@@ -545,6 +545,7 @@ CASE_LABELS: dict[str, tuple[str, ...]] = {
         'exact 1.2.6 refusal canary yields permission_required without candidate and fails unknown shapes closed',
         '1.3.0 model effort conflict with empty conversation fails classified without candidate',
         'model selection rejection requires whole strict evidence and preserves every near miss',
+        'a vanished conversation is classified resume_failed and never reused',
         'provisional selection result keeps deadlines control output caps and child cleanup',
         'selection diagnostics and deferred framing preserve unconditional project boundary',
         'static agy_error serializer metadata parsed offline with closed schema and retains no live exit3 evidence',
@@ -1311,8 +1312,8 @@ def all_case_ids() -> tuple[str, ...]:
 
 def validate_case_inventory() -> None:
     identities = all_case_ids()
-    if len(identities) != 418 or len(set(identities)) != len(identities):
-        raise ValueError("case inventory must contain 418 unique assigned identities")
+    if len(identities) != 419 or len(set(identities)) != len(identities):
+        raise ValueError("case inventory must contain 419 unique assigned identities")
     if set(CASE_LABELS) != {stage.id for stage in STAGES if stage.id.startswith("dispatcher-")}:
         raise ValueError("case inventory assignment mismatch")
     for stage_id, labels in CASE_LABELS.items():

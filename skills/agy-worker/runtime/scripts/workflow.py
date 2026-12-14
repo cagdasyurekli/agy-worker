@@ -711,7 +711,7 @@ def _delegation_from_dispatch(
     elif reason in {
         "provider_terminal_error", "provider_timeout", "agy_failed_unclassified",
         "provider_unavailable", "authentication_failed", "provider_terminal_cancelled",
-        "idle_timeout", "hard_deadline_exceeded", "model_selection_rejected",
+        "idle_timeout", "hard_deadline_exceeded", "model_selection_rejected", "resume_failed",
     }:
         preflight_passed, provider_state = True, "unavailable"
     elif status == "succeeded":

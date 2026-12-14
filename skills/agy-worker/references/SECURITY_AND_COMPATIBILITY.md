@@ -108,7 +108,7 @@ launch, including repairs, additionally checks the actual cwd and bounded ancest
 The same policy applies in session and native modes to all four roots:
 `.agents/`, `_agents/`, `.agent/` and `_agent/`. For each root, reserved leaves
 anywhere below it are `mcp_config.json`, `hooks.json`, `skills.json`, `rules.json`,
-`agents.json` and `plugins.json`; `plugin.json` below its `plugins/` directory is
+`agents.json`, `plugins.json` and `workflows.json`; `plugin.json` below its `plugins/` directory is
 also rejected, including nested plugin manifest directories. Immediate `agents/*.md`
 and `agents/*/agent.md` nodes below each root are also reserved:
 [AGY documents](https://www.antigravity.google/docs/subagents/) their discovery as
@@ -258,7 +258,10 @@ which native's private HOME contains and session mode does not; resumed conversa
 followed the `--mode` given on each launch; and `--mode plan` has no effect when slash
 expansion is disabled, which is why plan launches keep expansion enabled for their fixed
 staged prompt. The AGY 1.5.7 Auto default was not observable because Auto was
-unavailable for the test account; every launch passes `--mode` explicitly.
+unavailable for the test account; every launch passes `--mode` explicitly. An AGY 1.5.30
+version/help probe (2026-12-14) confirmed the same base interface; the `workflows.json`
+handling follows the 1.5.30 changelog and the missing-conversation handling the 1.5.20
+changelog. That probe was not a live provider run.
 
 Run `"$PIPELINE/ground-truth.sh"` before changing AGY-facing claims. Its default phase
 is version/help only; `--account` explicitly inspects models, agents, plugins and

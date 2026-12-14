@@ -566,6 +566,7 @@ documented command or a subprocess; do not call its `main(argv)` from a host pro
 |---|---|
 | Candidate-free failure with `resume` available | Review the current state and use the exact SHA-approved same-conversation command only if the user authorizes it. |
 | Candidate-free failure with `restart` available | Treat restart as a fresh provider attempt requiring its own explicit decision. |
+| `resume_failed` (stored conversation no longer exists) | Never resume or continue it; a fresh `restart` is the explicit recovery. |
 | Provider `ERROR` with a bound result | Retrieve it, inspect the diff, run driver checks in a verification copy, then construct Verification v2. |
 | Provider cancellation with a bound result | Preserve and review it, finalize honestly, or explicitly choose a fresh restart; never resume or continue it. |
 | Verification finds a repairable gap | Bind the exact current candidate and request a same-conversation `continue` within the remaining attempt budget. |
